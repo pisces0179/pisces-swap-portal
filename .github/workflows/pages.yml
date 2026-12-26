@@ -39,14 +39,19 @@ jobs:
           sed -i \
             -e '/brand-fonts.css/d' \
             -e '/brand\/iceroot-symbol/d' \
-            -e 's#<img class="brand-mark"[^>]*>##' \
+            -e 's#<img[^>]*brand/[^>]*>##g' \
             -e 's#<span class="brand-name">[^<]*</span>#<span class="brand-name">Pisces Swap</span>#' \
             -e 's/IceRoot Swap/Pisces Swap/g' \
             -e 's#https://swap.iceroot.com/#https://pisces0179.github.io/pisces-swap-portal/#g' \
+            -e 's#href="/#href="#g' \
+            -e 's#src="/#src="#g' \
             -e 's#</body>#<footer style="padding:16px;text-align:center;font-size:13px;opacity:.75">Pisces Swap is an unofficial community deployment for the IceRoot testnet, not affiliated with or endorsed by IceRoot. Built from <a href="https://github.com/iceroot-network/iceroot-swap">iceroot-network/iceroot-swap</a> (MIT License). Static GitHub Pages build: swap signing runs in your browser; board/demand features that need the Node server are unavailable here.</footer></body>#' \
             web/index.html
           sed -i 's/IceRoot Swap/Pisces Swap/g' web/app.mjs web/styles.css || true
+          sed -i -e 's#"/signer/#"./signer/#g' -e "s#'/signer/#'./signer/#g" -e 's#"/vendor/#"./vendor/#g' -e "s#'/vendor/#'./vendor/#g" web/app.mjs web/config.mjs || true
+          sed -i 's#url(/#url(#g' web/styles.css || true
           grep -n "Pisces Swap" web/index.html | head
+          grep -n 'href=' web/index.html | head
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
