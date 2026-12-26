@@ -1,0 +1,55 @@
+name: Deploy Pisces Swap to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build signer WASM (same pinned toolchain as Dockerfile)
+        run: |
+          rustup toolchain install 1.98.0 --profile minimal
+          rustup target add wasm32-unknown-unknown --toolchain 1.98.0
+          curl -fsSL -o /tmp/wasm-bindgen.tar.gz https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.129/wasm-bindgen-0.2.129-x86_64-unknown-linux-musl.tar.gz
+          echo "82d12bb940e2d4e72e0d5605387fc1b8ca179044e012b620f0ce4e7440e8320e  /tmp/wasm-bindgen.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/wasm-bindgen.tar.gz -C /tmp
+          export PATH="/tmp/wasm-bindgen-0.2.129-x86_64-unknown-linux-musl:$HOME/.cargo/bin:$PATH"
+          rustup default 1.98.0
+          bash scripts/build-signer.sh
+          ls -la web/signer
+      - name: Rebrand as Pisces Swap with attribution, remove brand assets
+        run: |
+          rm -rf web/brand web/brand-fonts.css
+          sed -i \
+            -e '/brand-fonts.css/d' \
+            -e '/brand\/iceroot-symbol/d' \
+            -e 's#<img class="brand-mark"[^>]*>##' \
+            -e 's#<span class="brand-name">[^<]*</span>#<span class="brand-name">Pisces Swap</span>#' \
+            -e 's/IceRoot Swap/Pisces Swap/g' \
+            -e 's#https://swap.iceroot.com/#https://pisces0179.github.io/pisces-swap-portal/#g' \
+            -e 's#</body>#<footer style="padding:16px;text-align:center;font-size:13px;opacity:.75">Pisces Swap is an unofficial community deployment for the IceRoot testnet, not affiliated with or endorsed by IceRoot. Built from <a href="https://github.com/iceroot-network/iceroot-swap">iceroot-network/iceroot-swap</a> (MIT License). Static GitHub Pages build: swap signing runs in your browser; board/demand features that need the Node server are unavailable here.</footer></body>#' \
+            web/index.html
+          sed -i 's/IceRoot Swap/Pisces Swap/g' web/app.mjs web/styles.css || true
+          grep -n "Pisces Swap" web/index.html | head
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4
