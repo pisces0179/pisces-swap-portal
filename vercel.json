@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --omit=dev",
+  "buildCommand": "bash scripts/build-vercel.sh",
+  "outputDirectory": "web",
+  "functions": {
+    "api/index.mjs": {
+      "includeFiles": "{web/**,server.mjs,demand-store.mjs,board-store.mjs,node_modules/qrcode-generator/**}",
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    { "source": "/v1/:path*", "destination": "/api/index.mjs?path=v1/:path*" }
+  ]
+}
