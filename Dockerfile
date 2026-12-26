@@ -45,3 +45,19 @@ EXPOSE 3400
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -qO /dev/null "http://127.0.0.1:${PORT:-3400}/v1/demand" || exit 1
 CMD ["sh", "start-service.sh"]
+
+# Pisces Swap: unofficial community deployment. Remove IceRoot brand assets and
+# present this fork under its own name, with attribution (see TRADEMARK.md).
+USER root
+RUN rm -rf web/brand web/brand-fonts.css \
+ && sed -i \
+      -e '/brand-fonts.css/d' \
+      -e '/brand\/iceroot-symbol/d' \
+      -e 's#<img class="brand-mark"[^>]*>##' \
+      -e 's#<span class="brand-name">[^<]*</span>#<span class="brand-name">Pisces Swap</span>#' \
+      -e 's/IceRoot Swap/Pisces Swap/g' \
+      -e 's#https://swap.iceroot.com/#https://pisces-swap-portal.onrender.com/#g' \
+      -e 's#</body>#<footer style="padding:16px;text-align:center;font-size:13px;opacity:.75">Pisces Swap is an unofficial community deployment for the IceRoot testnet, not affiliated with or endorsed by IceRoot. Built from <a href="https://github.com/iceroot-network/iceroot-swap">iceroot-network/iceroot-swap</a> (MIT License).</footer></body>#' \
+      web/index.html \
+ && sed -i 's/IceRoot Swap/Pisces Swap/g' web/app.mjs web/styles.css server.mjs 2>/dev/null || true
+USER node
